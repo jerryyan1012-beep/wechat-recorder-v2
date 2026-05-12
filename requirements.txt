@@ -1,0 +1,14 @@
+# WeChat Call Recorder Dependencies
+# Install with: pip install -r requirements.txt
+
+# Audio recording
+sounddevice>=0.4.6
+soundfile>=0.12.1
+numpy>=1.24.0
+
+# GUI framework
+PyQt6>=6.4.0
+
+# Audio format conversion (optional, for MP3 support)
+pydub>=0.25.1
+ffmpeg-python>=0.2.0

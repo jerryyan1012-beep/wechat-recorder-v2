@@ -1,0 +1,98 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller sounddevice soundfile numpy PyQt6
+        
+    - name: Build executable
+      run: |
+        pyinstaller --onefile --windowed `
+          --name "WeChatCallRecorder" `
+          --add-data "recorder_core.py;." `
+          --hidden-import sounddevice `
+          --hidden-import soundfile `
+          --hidden-import numpy `
+          --hidden-import PyQt6 `
+          main_gui.py
+        
+    - name: Create release package
+      run: |
+        New-Item -ItemType Directory -Path "release/WeChatRecorder" -Force
+        Copy-Item "dist/WeChatCallRecorder.exe" -Destination "release/WeChatRecorder/"
+        
+        # Create readme
+        "WeChat Call Recorder" | Out-File -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "====================" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "Features:" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- Record both sides of WeChat calls" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- System audio (remote voice) + Microphone (your voice)" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- Save as WAV format" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "Usage:" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "1. Run WeChatCallRecorder.exe" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "2. Set output directory (optional)" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "3. Click 'Test Audio Devices' to verify setup" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "4. Start WeChat call, then click 'START RECORDING'" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "5. Click 'STOP' when call ends" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "Note:" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- Windows 10/11 required" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- Microphone permission required on first run" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- Output format: WAV (can convert to MP3 with other tools)" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        "- About 10MB per minute of recording" | Out-File -Append -Encoding utf8 "release/WeChatRecorder/README.txt"
+        
+        # Create zip
+        Compress-Archive -Path "release/WeChatRecorder" -DestinationPath "release/WeChatCallRecorder_Windows.zip"
+        
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: WeChatCallRecorder
+        path: release/WeChatCallRecorder_Windows.zip
+        
+    - name: Create Release
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v1
+      with:
+        files: release/WeChatCallRecorder_Windows.zip
+        body: |
+          ## WeChat Call Recorder
+          
+          Record both sides of your WeChat voice/video calls on Windows.
+          
+          ### Features
+          - Records system audio (remote) + microphone (local)
+          - Simple GUI interface
+          - Auto-mixing to single file
+          - Customizable output directory
+          
+          ### Requirements
+          - Windows 10/11
+          - Microphone access
+          
+          ### Usage
+          1. Download and extract
+          2. Run WeChatCallRecorder.exe
+          3. Start recording during your WeChat call
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
